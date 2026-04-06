@@ -64,7 +64,7 @@ app.get('/api/metricas', (req, res) => {
  */
 app.get('/api/leads', (req, res) => {
   try {
-    const leads = state.getLeads();
+    const leads = state.listarLeads();
     res.json(leads);
   } catch (erro) {
     res.status(500).json({ erro: erro.message });
@@ -77,7 +77,7 @@ app.get('/api/leads', (req, res) => {
  */
 app.get('/api/pedidos', (req, res) => {
   try {
-    const pedidos = state.getPedidos();
+    const pedidos = state.listarPedidos();
     res.json(pedidos);
   } catch (erro) {
     res.status(500).json({ erro: erro.message });
