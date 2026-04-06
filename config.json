@@ -1,0 +1,45 @@
+{
+  "business": {
+    "name": "Studio Aura IA",
+    "emoji": "✨",
+    "slogan": "Ensaios fotográficos com IA de alta qualidade",
+    "deliveryTime": "24 horas"
+  },
+  "services": [
+    { "id": "s1", "name": "Profissional",  "emoji": "💼", "description": "LinkedIn, currículo, site",   "type": "professional" },
+    { "id": "s2", "name": "Aniversário",   "emoji": "🎂", "description": "Ensaio comemorativo",         "type": "individual"   },
+    { "id": "s3", "name": "Formatura",     "emoji": "🎓", "description": "Celebre sua conquista",       "type": "individual"   },
+    { "id": "s4", "name": "Casal",         "emoji": "💑", "description": "Ensaio romântico a dois",     "type": "group"        },
+    { "id": "s5", "name": "Família",       "emoji": "👨‍👩‍👧", "description": "Para toda a família",   "type": "group"        }
+  ],
+  "references": [
+    { "id": "r1", "name": "Formal Clássico",     "description": "Fundo escuro, postura formal",     "url": "https://SUA_URL/ref1.jpg", "serviceId": "all" },
+    { "id": "r2", "name": "Moderno Executivo",   "description": "Fundo claro, expressão confiante", "url": "https://SUA_URL/ref2.jpg", "serviceId": "all" },
+    { "id": "r3", "name": "Casual Profissional", "description": "Smart casual, descontraído",       "url": "https://SUA_URL/ref3.jpg", "serviceId": "all" }
+  ],
+  "plans": [
+    { "id": "p3",  "photos": 3,  "price": 19.90, "label": "Essencial",  "revisions": 1, "hidden": false  },
+    { "id": "p5",  "photos": 5,  "price": 29.90, "label": "Premium",    "revisions": 2, "hidden": false, "featured": true },
+    { "id": "p10", "photos": 10, "price": 49.90, "label": "Completo",   "revisions": 3, "hidden": false  },
+    { "id": "p20", "photos": 20, "price": 89.90, "label": "Pro",        "revisions": 5, "hidden": false  },
+    { "id": "p1",  "photos": 1,  "price": 14.90, "label": "Avulso",     "revisions": 0, "hidden": true   }
+  ],
+  "extraPersonPrice": 5,
+  "messages": {
+    "welcome":          "Seja bem-vindo(a)! Somos especializados em ensaios fotográficos com IA de alta qualidade. Suas fotos ficam prontas em até *24 horas*! ⚡",
+    "askProfession":    "Para personalizar seu ensaio, qual é a sua *profissão ou área de atuação*?\n\nExemplo: advogado, médica, nutricionista, empresário...",
+    "askPeople":        "Quantas pessoas vão participar do ensaio?\n\n_(A partir da 2ª pessoa, cada uma adiciona apenas R$5 no valor)_",
+    "askReference":     "Agora escolha a referência de estilo que mais combina com você:",
+    "askPlan":          "Escolha o seu plano:",
+    "confirmationMsg":  "🎊 *Pagamento confirmado!* Obrigado pela confiança!\n\nSeu ensaio já entrou na fila de produção e ficará pronto em até *24 horas*! ⚡",
+    "photoInstructions":"📸 *Agora me envie suas fotos!*\n\nEnvie de *5 a 10 fotos* aqui no WhatsApp mesmo.\n\n✅ Boa iluminação (luz natural funciona muito bem)\n✅ Rosto bem visível, sem sombras\n✅ Diferentes ângulos (frente, 3/4, perfil)\n✅ Alta resolução — modo retrato do celular funciona ótimo\n\n❌ Evite filtros pesados\n❌ Evite óculos escuros\n\nManda as fotos e já começo a produção! 🎨"
+  },
+  "payment": {
+    "gateway": "mercadopago",
+    "expirationMinutes": 30,
+    "mode": "sandbox"
+  },
+  "server": {
+    "port": 3000
+  }
+}

@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhatsApp Bot Builder — Aura IA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f0f1a; color: #e2e8f0; min-height: 100vh; }
+
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* Header */
+  .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border-bottom: 1px solid #25d366/20; padding: 16px 32px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+  .header-logo { width: 40px; height: 40px; background: #25d366; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .header-title { font-size: 20px; font-weight: 700; color: #fff; }
+  .header-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .header-badge { margin-left: auto; background: #25d366/20; border: 1px solid #25d366; color: #25d366; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+
+  /* Layout */
+  .main { display: flex; flex: 1; }
+  .sidebar { width: 260px; background: #1a1a2e; border-right: 1px solid #1e293b; padding: 24px 16px; flex-shrink: 0; }
+  .content { flex: 1; padding: 32px; overflow-y: auto; }
+
+  /* Steps */
+  .step-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; margin-bottom: 4px; cursor: pointer; transition: all 0.2s; }
+  .step-item:hover { background: #1e293b; }
+  .step-item.active { background: #25d366/15; border: 1px solid #25d366/40; }
+  .step-item.done { opacity: 0.7; }
+  .step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .step-num.active { background: #25d366; color: #000; }
+  .step-num.done { background: #22c55e/30; color: #22c55e; }
+  .step-num.pending { background: #1e293b; color: #64748b; }
+  .step-label { font-size: 13px; font-weight: 500; }
+  .step-label.active { color: #25d366; }
+  .step-label.pending { color: #64748b; }
+
+  /* Cards */
+  .card { background: #1a1a2e; border: 1px solid #1e293b; border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  .card-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; color: #f1f5f9; }
+  .card-sub { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+
+  /* Form */
+  .field { margin-bottom: 16px; }
+  .label { display: block; font-size: 13px; font-weight: 600; color: #94a3b8; margin-bottom: 6px; }
+  .input, .textarea, .select { width: 100%; background: #0f0f1a; border: 1px solid #1e293b; border-radius: 10px; padding: 10px 14px; color: #e2e8f0; font-size: 14px; outline: none; transition: border-color 0.2s; font-family: inherit; }
+  .input:focus, .textarea:focus, .select:focus { border-color: #25d366; }
+  .textarea { resize: vertical; min-height: 80px; }
+  .select option { background: #1a1a2e; }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .input-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* Buttons */
+  .btn { padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary { background: #25d366; color: #000; }
+  .btn-primary:hover { background: #1db954; transform: translateY(-1px); }
+  .btn-secondary { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+  .btn-secondary:hover { background: #273549; color: #e2e8f0; }
+  .btn-danger { background: #ef4444/20; color: #f87171; border: 1px solid #ef4444/40; }
+  .btn-danger:hover { background: #ef4444/30; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+  .btn-ghost { background: transparent; color: #64748b; border: 1px dashed #334155; }
+  .btn-ghost:hover { border-color: #25d366; color: #25d366; }
+
+  /* Service items */
+  .service-card { background: #0f0f1a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .service-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .service-emoji { font-size: 24px; width: 44px; height: 44px; background: #1e293b; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .service-info { flex: 1; }
+  .service-name { font-size: 15px; font-weight: 600; }
+  .service-desc { font-size: 12px; color: #64748b; }
+  .service-actions { display: flex; gap: 8px; }
+
+  /* References */
+  .ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .ref-card { background: #0f0f1a; border: 1px solid #1e293b; border-radius: 10px; overflow: hidden; }
+  .ref-image { width: 100%; height: 120px; background: #1e293b; display: flex; align-items: center; justify-content: center; font-size: 32px; color: #334155; }
+  .ref-body { padding: 12px; }
+  .ref-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .ref-desc { font-size: 11px; color: #64748b; }
+
+  /* Pricing */
+  .price-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .price-card { background: #0f0f1a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; text-align: center; }
+  .price-card.featured { border-color: #25d366/60; background: #25d366/5; }
+  .price-photos { font-size: 24px; font-weight: 800; color: #25d366; }
+  .price-label { font-size: 12px; color: #64748b; margin-bottom: 12px; }
+  .price-value { font-size: 22px; font-weight: 700; }
+
+  /* Preview */
+  .preview-phone { width: 320px; background: #111b21; border-radius: 24px; padding: 20px 16px; border: 8px solid #1e293b; flex-shrink: 0; }
+  .preview-header { background: #1f2c34; border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .preview-avatar { width: 36px; height: 36px; background: #25d366; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .preview-name { font-size: 14px; font-weight: 600; }
+  .preview-status { font-size: 11px; color: #25d366; }
+  .msg { margin-bottom: 8px; display: flex; }
+  .msg.bot { justify-content: flex-start; }
+  .msg.user { justify-content: flex-end; }
+  .bubble { max-width: 85%; padding: 8px 12px; border-radius: 12px; font-size: 13px; line-height: 1.4; }
+  .bubble.bot { background: #1f2c34; border-radius: 0 12px 12px 12px; }
+  .bubble.user { background: #005c4b; border-radius: 12px 0 12px 12px; }
+  .bubble-btn { background: #2a3942; border: 1px solid #25d366/40; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #25d366; text-align: center; margin-top: 4px; cursor: pointer; }
+
+  /* Nav */
+  .nav-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; padding-top: 24px; border-top: 1px solid #1e293b; }
+
+  /* Export */
+  .export-box { background: #0f0f1a; border: 1px solid #25d366/30; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .export-title { font-size: 14px; font-weight: 600; color: #25d366; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .export-desc { font-size: 12px; color: #64748b; margin-bottom: 12px; }
+  .code-block { background: #050810; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; font-family: monospace; font-size: 11px; color: #94a3b8; max-height: 200px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; background: #0f0f1a; border-radius: 10px; padding: 4px; margin-bottom: 20px; border: 1px solid #1e293b; }
+  .tab { flex: 1; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; border: none; background: transparent; color: #64748b; transition: all 0.2s; }
+  .tab.active { background: #25d366; color: #000; }
+
+  /* Tags */
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .tag-green { background: #25d366/20; color: #25d366; border: 1px solid #25d366/40; }
+  .tag-blue { background: #3b82f6/20; color: #60a5fa; border: 1px solid #3b82f6/40; }
+  .tag-orange { background: #f97316/20; color: #fb923c; border: 1px solid #f97316/40; }
+
+  /* Toggle */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #1e293b; }
+  .toggle-label { font-size: 13px; color: #e2e8f0; }
+  .toggle-desc { font-size: 11px; color: #64748b; }
+  .toggle { width: 44px; height: 24px; background: #1e293b; border-radius: 12px; position: relative; cursor: pointer; transition: background 0.2s; border: none; flex-shrink: 0; }
+  .toggle.on { background: #25d366; }
+  .toggle::after { content: ''; width: 18px; height: 18px; background: #fff; border-radius: 50%; position: absolute; top: 3px; left: 3px; transition: left 0.2s; }
+  .toggle.on::after { left: 23px; }
+
+  /* Steps progress */
+  .progress-bar { height: 3px; background: #1e293b; border-radius: 2px; margin-bottom: 24px; }
+  .progress-fill { height: 100%; background: #25d366; border-radius: 2px; transition: width 0.3s; }
+
+  /* Section titles */
+  .section-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #25d366; margin-bottom: 8px; }
+  .section-h { font-size: 26px; font-weight: 800; color: #f1f5f9; margin-bottom: 6px; }
+  .section-p { font-size: 14px; color: #64748b; margin-bottom: 28px; }
+
+  /* Alert */
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+  .alert-info { background: #3b82f6/10; border: 1px solid #3b82f6/30; color: #93c5fd; }
+  .alert-success { background: #25d366/10; border: 1px solid #25d366/30; color: #86efac; }
+
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-2 { gap: 8px; }
+  .gap-4 { gap: 16px; }
+  .mt-2 { margin-top: 8px; }
+  .mt-4 { margin-top: 16px; }
+  .ml-auto { margin-left: auto; }
+  .text-sm { font-size: 13px; }
+  .text-xs { font-size: 11px; }
+  .text-muted { color: #64748b; }
+  .font-bold { font-weight: 700; }
+  .w-full { width: 100%; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useCallback } = React;
+
+// ─── DATA ───────────────────────────────────────────────────────────
+const STEPS = [
+  { id: 'business', label: 'Negócio', icon: '🏢' },
+  { id: 'services', label: 'Serviços', icon: '🛎️' },
+  { id: 'references', label: 'Referências', icon: '🖼️' },
+  { id: 'pricing', label: 'Preços', icon: '💰' },
+  { id: 'messages', label: 'Mensagens', icon: '💬' },
+  { id: 'payment', label: 'Pagamento', icon: '💳' },
+  { id: 'export', label: 'Exportar', icon: '🚀' },
+];
+
+const DEFAULT_SERVICES = [
+  { id: 's1', name: 'Profissional', emoji: '💼', description: 'LinkedIn, currículo, site profissional', type: 'professional', requiresCategory: true, askProfession: true },
+  { id: 's2', name: 'Aniversário', emoji: '🎂', description: 'Ensaio comemorativo de aniversário', type: 'individual', requiresCategory: false, askProfession: false },
+  { id: 's3', name: 'Formatura', emoji: '🎓', description: 'Celebre sua conquista acadêmica', type: 'individual', requiresCategory: false, askProfession: false },
+  { id: 's4', name: 'Casal', emoji: '💑', description: 'Ensaio romântico para casais', type: 'group', requiresCategory: false, askProfession: false },
+  { id: 's5', name: 'Família', emoji: '👨‍👩‍👧', description: 'Para toda a família', type: 'group', requiresCategory: false, askProfession: false },
+];
+
+const DEFAULT_PLANS = [
+  { id: 'p1', photos: 1, price: 37, label: '1 foto', featured: false },
+  { id: 'p3', photos: 3, price: 67, label: '3 fotos', featured: true },
+  { id: 'p5', photos: 5, price: 97, label: '5 fotos', featured: false },
+  { id: 'p10', photos: 10, price: 167, label: '10 fotos', featured: false },
+];
+
+// ─── COMPONENTS ──────────────────────────────────────────────────────
+
+function StepBusiness({ data, onChange }) {
+  const u = (k, v) => onChange({ ...data, [k]: v });
+  return (
+    <div>
+      <div className="section-tag">📋 Passo 1</div>
+      <div className="section-h">Dados do negócio</div>
+      <div className="section-p">Essas informações aparecem nas mensagens enviadas ao cliente.</div>
+
+      <div className="card">
+        <div className="card-title">Identidade</div>
+        <div className="card-sub">Como o seu bot vai se apresentar</div>
+        <div className="input-row">
+          <div className="field">
+            <label className="label">Nome do negócio *</label>
+            <input className="input" value={data.name} onChange={e => u('name', e.target.value)} placeholder="Ex: Studio Aura IA" />
+          </div>
+          <div className="field">
+            <label className="label">Emoji / Ícone</label>
+            <input className="input" value={data.emoji} onChange={e => u('emoji', e.target.value)} placeholder="✨" />
+          </div>
+        </div>
+        <div className="field">
+          <label className="label">Slogan ou descrição curta</label>
+          <input className="input" value={data.slogan} onChange={e => u('slogan', e.target.value)} placeholder="Ex: Ensaios fotográficos com IA de alta qualidade" />
+        </div>
+        <div className="field">
+          <label className="label">Segmento / Tipo de negócio</label>
+          <select className="select" value={data.segment} onChange={e => u('segment', e.target.value)}>
+            <option value="photography">📸 Fotografia / Ensaios com IA</option>
+            <option value="beauty">💅 Beleza e Estética</option>
+            <option value="health">🏥 Saúde e Bem-estar</option>
+            <option value="education">📚 Educação / Cursos</option>
+            <option value="food">🍕 Alimentação / Delivery</option>
+            <option value="services">🔧 Serviços em geral</option>
+            <option value="retail">🛍️ Varejo / Produtos</option>
+            <option value="other">📦 Outro</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title">Contato e Entrega</div>
+        <div className="card-sub">Informações de atendimento</div>
+        <div className="input-row">
+          <div className="field">
+            <label className="label">Prazo de entrega</label>
+            <input className="input" value={data.deliveryTime} onChange={e => u('deliveryTime', e.target.value)} placeholder="Ex: 3 a 5 dias úteis" />
+          </div>
+          <div className="field">
+            <label className="label">Horário de atendimento</label>
+            <input className="input" value={data.hours} onChange={e => u('hours', e.target.value)} placeholder="Ex: Seg-Sex, 9h às 18h" />
+          </div>
+        </div>
+        <div className="field">
+          <label className="label">Cidade / Localidade</label>
+          <input className="input" value={data.city} onChange={e => u('city', e.target.value)} placeholder="Ex: São Paulo - SP" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepServices({ services, onChange }) {
+  const addService = () => {
+    onChange([...services, {
+      id: 's' + Date.now(),
+      name: '',
+      emoji: '🌟',
+      description: '',
+      type: 'individual',
+      askProfession: false,
+    }]);
+  };
+  const removeService = (id) => onChange(services.filter(s => s.id !== id));
+  const updateService = (id, field, value) => onChange(services.map(s => s.id === id ? { ...s, [field]: value } : s));
+
+  return (
+    <div>
+      <div className="section-tag">🛎️ Passo 2</div>
+      <div className="section-h">Serviços ou produtos</div>
+      <div className="section-p">Cada serviço vira uma opção no menu do WhatsApp. Máximo 6 itens (limite da lista do WhatsApp).</div>
+
+      {services.map((svc, i) => (
+        <div className="service-card" key={svc.id}>
+          <div className="service-header">
+            <input className="input" style={{width:60, textAlign:'center', fontSize:22, padding:'6px'}}
+              value={svc.emoji} onChange={e => updateService(svc.id, 'emoji', e.target.value)} />
+            <div className="service-info">
+              <input className="input" value={svc.name} onChange={e => updateService(svc.id, 'name', e.target.value)} placeholder="Nome do serviço" style={{marginBottom:6}} />
+              <input className="input" value={svc.description} onChange={e => updateService(svc.id, 'description', e.target.value)} placeholder="Descrição curta (aparece no menu)" style={{fontSize:12}} />
+            </div>
+            <div className="service-actions">
+              <button className="btn btn-danger btn-sm" onClick={() => removeService(svc.id)}>✕</button>
+            </div>
+          </div>
+          <div className="input-row-3">
+            <div className="field">
+              <label className="label">Tipo de fluxo</label>
+              <select className="select" value={svc.type} onChange={e => updateService(svc.id, 'type', e.target.value)}>
+                <option value="individual">👤 Individual</option>
+                <option value="group">👥 Grupo (pergunta nº pessoas)</option>
+                <option value="professional">💼 Profissional (pede área)</option>
+              </select>
+            </div>
+            <div className="field">
+              <label className="label">Pergunta extra</label>
+              <select className="select" value={svc.extraQuestion || ''} onChange={e => updateService(svc.id, 'extraQuestion', e.target.value)}>
+                <option value="">Nenhuma</option>
+                <option value="occasion">Qual a ocasião?</option>
+                <option value="style">Qual estilo prefere?</option>
+                <option value="colors">Cores preferidas?</option>
+                <option value="custom">Personalizada...</option>
+              </select>
+            </div>
+            <div className="field">
+              <label className="label">ID interno</label>
+              <input className="input" value={svc.id} readOnly style={{opacity:0.5, fontSize:11}} />
+            </div>
+          </div>
+        </div>
+      ))}
+
+      {services.length < 6 && (
+        <button className="btn btn-ghost w-full" onClick={addService}>
+          + Adicionar serviço
+        </button>
+      )}
+      {services.length >= 6 && (
+        <div className="alert alert-info">Máximo de 6 serviços atingido (limite do WhatsApp para listas)</div>
+      )}
+    </div>
+  );
+}
+
+function StepReferences({ refs, onChange }) {
+  const add = () => onChange([...refs, { id: 'r' + Date.now(), name: '', description: '', url: '', serviceId: 'all' }]);
+  const remove = (id) => onChange(refs.filter(r => r.id !== id));
+  const update = (id, field, val) => onChange(refs.map(r => r.id === id ? { ...r, [field]: val } : r));
+
+  return (
+    <div>
+      <div className="section-tag">🖼️ Passo 3</div>
+      <div className="section-h">Referências visuais</div>
+      <div className="section-p">São as imagens de estilo que o cliente vai escolher. Recomendado: 3 por serviço. Cole a URL pública da imagem.</div>
+
+      <div className="alert alert-info">
+        💡 <strong>Dica:</strong> Hospede suas imagens no Google Drive (link público), Imgur, ou Cloudinary. A URL deve terminar com .jpg, .png ou ser direta para a imagem.
+      </div>
+
+      {refs.map(ref => (
+        <div className="service-card" key={ref.id}>
+          <div style={{display:'flex', gap:12, alignItems:'flex-start'}}>
+            <div className="ref-image" style={{width:80, height:80, borderRadius:10, flexShrink:0, background: ref.url ? `url(${ref.url}) center/cover` : '#1e293b'}}>
+              {!ref.url && '🖼️'}
+            </div>
+            <div style={{flex:1}}>
+              <div className="input-row">
+                <div className="field">
+                  <label className="label">Nome da referência</label>
+                  <input className="input" value={ref.name} onChange={e => update(ref.id, 'name', e.target.value)} placeholder="Ex: Formal Clássico" />
+                </div>
+                <div className="field">
+                  <label className="label">Serviço associado</label>
+                  <input className="input" value={ref.serviceId} onChange={e => update(ref.id, 'serviceId', e.target.value)} placeholder="all ou ID do serviço" />
+                </div>
+              </div>
+              <div className="field">
+                <label className="label">URL da imagem *</label>
+                <input className="input" value={ref.url} onChange={e => update(ref.id, 'url', e.target.value)} placeholder="https://..." />
+              </div>
+              <div className="field">
+                <label className="label">Descrição (aparece no menu)</label>
+                <input className="input" value={ref.description} onChange={e => update(ref.id, 'description', e.target.value)} placeholder="Ex: Fundo escuro, postura formal" />
+              </div>
+            </div>
+            <button className="btn btn-danger btn-sm" onClick={() => remove(ref.id)}>✕</button>
+          </div>
+        </div>
+      ))}
+
+      <button className="btn btn-ghost w-full" onClick={add}>
+        + Adicionar referência
+      </button>
+    </div>
+  );
+}
+
+function StepPricing({ plans, extraPersonPrice, onChange, onExtraChange }) {
+  const update = (id, field, val) => onChange(plans.map(p => p.id === id ? { ...p, [field]: val } : p));
+  const addPlan = () => onChange([...plans, { id: 'p' + Date.now(), photos: 1, price: 0, label: '', featured: false }]);
+  const removePlan = (id) => onChange(plans.filter(p => p.id !== id));
+
+  return (
+    <div>
+      <div className="section-tag">💰 Passo 4</div>
+      <div className="section-h">Planos e preços</div>
+      <div className="section-p">Configure os planos de quantidade de fotos e os preços correspondentes.</div>
+
+      <div className="card">
+        <div className="card-title">Pessoa extra (grupos)</div>
+        <div className="card-sub">Valor adicional por pessoa além da primeira, em ensaios de casal/família</div>
+        <div className="field" style={{maxWidth:200}}>
+          <label className="label">Valor por pessoa extra (R$)</label>
+          <input className="input" type="number" value={extraPersonPrice} onChange={e => onExtraChange(Number(e.target.value))} />
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title">Planos de fotos</div>
+        <div className="card-sub">O cliente vai escolher um desses planos no final do atendimento</div>
+        <div className="price-grid">
+          {plans.map(plan => (
+            <div className={`price-card ${plan.featured ? 'featured' : ''}`} key={plan.id}>
+              <div style={{display:'flex', justifyContent:'space-between', marginBottom:8}}>
+                <span className="text-xs text-muted">{plan.featured ? '⭐ Destaque' : 'Plano'}</span>
+                <button className="btn btn-danger btn-sm" style={{padding:'2px 8px', fontSize:10}} onClick={() => removePlan(plan.id)}>✕</button>
+              </div>
+              <div style={{marginBottom:8}}>
+                <input className="input" type="number" value={plan.photos} onChange={e => update(plan.id, 'photos', Number(e.target.value))} placeholder="Nº fotos" style={{textAlign:'center', fontSize:20, fontWeight:800, color:'#25d366', marginBottom:4}} />
+                <div className="text-xs text-muted">fotos</div>
+              </div>
+              <input className="input" value={plan.label} onChange={e => update(plan.id, 'label', e.target.value)} placeholder="Rótulo" style={{marginBottom:8, fontSize:12}} />
+              <div style={{display:'flex', alignItems:'center', gap:4}}>
+                <span style={{color:'#64748b', fontSize:14}}>R$</span>
+                <input className="input" type="number" value={plan.price} onChange={e => update(plan.id, 'price', Number(e.target.value))} style={{fontWeight:700, fontSize:18}} />
+              </div>
+              <div style={{marginTop:8}}>
+                <label style={{display:'flex', alignItems:'center', gap:6, cursor:'pointer', fontSize:12, color:'#64748b'}}>
+                  <input type="checkbox" checked={plan.featured} onChange={e => update(plan.id, 'featured', e.target.checked)} />
+                  Destaque (mais popular)
+                </label>
+              </div>
+            </div>
+          ))}
+          <div className="price-card" style={{display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', border:'1px dashed #334155'}} onClick={addPlan}>
+            <div style={{textAlign:'center', color:'#64748b'}}>
+              <div style={{fontSize:28}}>+</div>
+              <div style={{fontSize:12}}>Novo plano</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepMessages({ msgs, onChange }) {
+  const u = (k, v) => onChange({ ...msgs, [k]: v });
+  return (
+    <div>
+      <div className="section-tag">💬 Passo 5</div>
+      <div className="section-h">Mensagens automáticas</div>
+      <div className="section-p">Personalize cada mensagem que o bot envia. Use {"{nome}"} para o nome do cliente e {"{valor}"} para o valor.</div>
+
+      {[
+        { key: 'welcome', label: '👋 Boas-vindas', placeholder: 'Mensagem inicial quando o cliente entra em contato' },
+        { key: 'askType', label: '🛎️ Escolher serviço', placeholder: 'Texto que aparece acima das opções de serviço' },
+        { key: 'askProfession', label: '💼 Pedir profissão', placeholder: 'Quando o fluxo profissional é escolhido' },
+        { key: 'askPeople', label: '👥 Pedir nº de pessoas', placeholder: 'Para fluxos de grupo (casal/família)' },
+        { key: 'askReference', label: '🖼️ Escolher referência', placeholder: 'Texto acima das opções de referência visual' },
+        { key: 'askPlan', label: '📦 Escolher plano', placeholder: 'Texto acima das opções de plano' },
+        { key: 'confirmationMsg', label: '✅ Pagamento confirmado', placeholder: 'Mensagem após confirmar o pagamento' },
+        { key: 'photoInstructions', label: '📸 Instrução de fotos', placeholder: 'Como o cliente deve enviar as fotos para produção' },
+      ].map(({ key, label, placeholder }) => (
+        <div className="card" key={key} style={{marginBottom:12}}>
+          <div className="card-title" style={{fontSize:14, marginBottom:8}}>{label}</div>
+          <textarea className="textarea" value={msgs[key] || ''} onChange={e => u(key, e.target.value)} placeholder={placeholder} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StepPayment({ payment, onChange }) {
+  const u = (k, v) => onChange({ ...payment, [k]: v });
+  return (
+    <div>
+      <div className="section-tag">💳 Passo 6</div>
+      <div className="section-h">Pagamento</div>
+      <div className="section-p">Configure a integração com a plataforma de pagamento.</div>
+
+      <div className="card">
+        <div className="card-title">Gateway de pagamento</div>
+        <div className="card-sub">Plataforma que vai gerar e confirmar o Pix</div>
+        <div className="field">
+          <label className="label">Gateway</label>
+          <select className="select" value={payment.gateway} onChange={e => u('gateway', e.target.value)}>
+            <option value="asaas">Asaas (recomendado — API mais simples)</option>
+            <option value="mercadopago">Mercado Pago</option>
+            <option value="pagar.me">Pagar.me</option>
+          </select>
+        </div>
+        <div className="field">
+          <label className="label">API Key / Access Token</label>
+          <input className="input" type="password" value={payment.apiKey} onChange={e => u('apiKey', e.target.value)} placeholder="Sua chave de API..." />
+          <div className="text-xs text-muted mt-2">Esta chave fica salva apenas localmente na configuração exportada</div>
+        </div>
+        <div className="input-row">
+          <div className="field">
+            <label className="label">Vencimento do Pix (horas)</label>
+            <input className="input" type="number" value={payment.expirationHours} onChange={e => u('expirationHours', Number(e.target.value))} />
+          </div>
+          <div className="field">
+            <label className="label">Modo</label>
+            <select className="select" value={payment.mode} onChange={e => u('mode', e.target.value)}>
+              <option value="sandbox">🧪 Sandbox (testes)</option>
+              <option value="production">🚀 Produção</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title">WhatsApp Business API</div>
+        <div className="card-sub">Credenciais da Meta (Facebook for Developers)</div>
+        <div className="field">
+          <label className="label">Phone Number ID</label>
+          <input className="input" value={payment.phoneNumberId} onChange={e => u('phoneNumberId', e.target.value)} placeholder="Ex: 123456789012345" />
+        </div>
+        <div className="field">
+          <label className="label">Access Token (Bearer)</label>
+          <input className="input" type="password" value={payment.whatsappToken} onChange={e => u('whatsappToken', e.target.value)} placeholder="EAAxxxxxx..." />
+        </div>
+        <div className="field">
+          <label className="label">Verify Token (webhook)</label>
+          <input className="input" value={payment.verifyToken} onChange={e => u('verifyToken', e.target.value)} placeholder="Qualquer texto, ex: meutoken123" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepExport({ config }) {
+  const [copied, setCopied] = useState('');
+
+  const generateConfig = () => {
+    return JSON.stringify({
+      _meta: {
+        generator: 'WhatsApp Bot Builder — Aura IA',
+        version: '1.0',
+        generatedAt: new Date().toISOString(),
+        businessName: config.business.name,
+      },
+      business: config.business,
+      services: config.services,
+      references: config.refs,
+      plans: config.plans,
+      extraPersonPrice: config.extraPersonPrice,
+      messages: config.messages,
+      payment: {
+        ...config.payment,
+        apiKey: '[INSIRA_SUA_API_KEY]',
+        whatsappToken: '[INSIRA_SEU_TOKEN]',
+      },
+    }, null, 2);
+  };
+
+  const generateN8nNode = () => {
+    return `// ══════════════════════════════════════════
+// CONFIG NODE — Cole no início do workflow
+// Gerado por WhatsApp Bot Builder — Aura IA
+// ══════════════════════════════════════════
+
+const CONFIG = ${generateConfig()};
+
+// Disponibilize para todos os nodes:
+return { config: CONFIG };`;
+  };
+
+  const copyText = (text, key) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(key);
+      setTimeout(() => setCopied(''), 2000);
+    });
+  };
+
+  const downloadFile = (content, filename) => {
+    const blob = new Blob([content], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const configJson = generateConfig();
+  const n8nCode = generateN8nNode();
+
+  return (
+    <div>
+      <div className="section-tag">🚀 Passo 7</div>
+      <div className="section-h">Exportar configuração</div>
+      <div className="section-p">Tudo pronto! Exporte os arquivos e siga o guia de implementação.</div>
+
+      <div className="alert alert-success">
+        ✅ <strong>Configuração válida</strong> — {config.services.length} serviços, {config.refs.length} referências, {config.plans.length} planos
+      </div>
+
+      {/* Config JSON */}
+      <div className="export-box">
+        <div className="export-title">📄 config.json — Arquivo de configuração central</div>
+        <div className="export-desc">Cole este JSON no node "Config" do seu workflow n8n. Todas as personalizações ficam aqui.</div>
+        <div className="code-block">{configJson}</div>
+        <div style={{display:'flex', gap:8, marginTop:12}}>
+          <button className="btn btn-primary btn-sm" onClick={() => downloadFile(configJson, `config-${config.business.name.replace(/\s/g,'_')}.json`)}>
+            ⬇ Baixar JSON
+          </button>
+          <button className="btn btn-secondary btn-sm" onClick={() => copyText(configJson, 'config')}>
+            {copied === 'config' ? '✅ Copiado!' : '📋 Copiar'}
+          </button>
+        </div>
+      </div>
+
+      {/* n8n code node */}
+      <div className="export-box">
+        <div className="export-title">⚙️ Código para o node n8n "Config"</div>
+        <div className="export-desc">No n8n, crie um node "Code" no início do workflow e cole este código.</div>
+        <div className="code-block">{n8nCode}</div>
+        <div style={{display:'flex', gap:8, marginTop:12}}>
+          <button className="btn btn-primary btn-sm" onClick={() => copyText(n8nCode, 'n8n')}>
+            {copied === 'n8n' ? '✅ Copiado!' : '📋 Copiar código'}
+          </button>
+        </div>
+      </div>
+
+      {/* Instructions */}
+      <div className="card">
+        <div className="card-title">📋 Próximos passos</div>
+        <div style={{marginTop:12}}>
+          {[
+            { n: '1', t: 'Baixar o config.json', d: 'Clique em "Baixar JSON" acima e salve o arquivo' },
+            { n: '2', t: 'Importar no n8n', d: 'Crie um node Code no início do seu workflow e cole o código gerado' },
+            { n: '3', t: 'Configurar Webhook', d: 'Copie a URL do webhook do n8n e configure na Meta (WhatsApp Cloud API)' },
+            { n: '4', t: 'Inserir tokens reais', d: 'Substitua os tokens de API do WhatsApp e do gateway de pagamento' },
+            { n: '5', t: 'Testar com número sandbox', d: 'Use um número de teste da Meta antes de ativar em produção' },
+            { n: '6', t: 'Ativar!', d: 'Ligue os workflows e comece a atender automaticamente' },
+          ].map(item => (
+            <div key={item.n} style={{display:'flex', gap:12, padding:'10px 0', borderBottom:'1px solid #1e293b'}}>
+              <div style={{width:28, height:28, background:'#25d366', borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, fontWeight:800, color:'#000', flexShrink:0}}>{item.n}</div>
+              <div>
+                <div style={{fontSize:14, fontWeight:600}}>{item.t}</div>
+                <div style={{fontSize:12, color:'#64748b'}}>{item.d}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card" style={{background:'#25d366/10', border:'1px solid #25d366/30'}}>
+        <div className="card-title" style={{color:'#25d366'}}>💡 Quer usar para outros clientes?</div>
+        <div style={{fontSize:13, color:'#94a3b8', marginTop:8, lineHeight:1.6}}>
+          Basta voltar ao início, mudar os dados do negócio (nome, serviços, preços, referências) e exportar uma nova configuração. <br/><br/>
+          O template do n8n continua o mesmo — só o arquivo de config muda por cliente.
+          <br/><br/>
+          <strong style={{color:'#e2e8f0'}}>Fluxo recomendado para agência:</strong><br/>
+          ① Configure aqui → ② Gere o config.json → ③ No n8n, troque apenas o node Config → ④ Cada cliente tem seu próprio workflow isolado
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── PREVIEW ─────────────────────────────────────────────────────────
+function Preview({ config }) {
+  const name = config.business.name || 'Studio';
+  const emoji = config.business.emoji || '✨';
+  return (
+    <div style={{padding:24, borderLeft:'1px solid #1e293b', width:300, flexShrink:0}}>
+      <div style={{fontSize:12, fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:16}}>Preview</div>
+      <div className="preview-phone">
+        <div className="preview-header">
+          <div className="preview-avatar">{emoji}</div>
+          <div>
+            <div className="preview-name">{name}</div>
+            <div className="preview-status">● online</div>
+          </div>
+        </div>
+        <div className="msg bot">
+          <div className="bubble bot">
+            {emoji} <strong>{name}</strong><br/><br/>
+            {config.messages?.welcome || `Olá! Seja bem-vindo(a) ao ${name}! 👋`}<br/><br/>
+            Como posso te ajudar hoje?
+          </div>
+        </div>
+        {config.services.slice(0, 2).map(s => (
+          <div className="bubble-btn" key={s.id}>{s.emoji} {s.name || 'Serviço'}</div>
+        ))}
+        {config.services.length > 2 && (
+          <div className="bubble-btn" style={{color:'#64748b'}}>+ {config.services.length - 2} mais...</div>
+        )}
+        <div className="msg user" style={{marginTop:12}}>
+          <div className="bubble user">{config.services[0]?.emoji} {config.services[0]?.name || 'Serviço'}</div>
+        </div>
+        <div className="msg bot">
+          <div className="bubble bot">Ótimo! {config.messages?.askReference || 'Escolha uma referência visual:'}</div>
+        </div>
+        {config.refs.slice(0, 2).map(r => (
+          <div className="bubble-btn" key={r.id}>🖼️ {r.name || 'Referência'}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ────────────────────────────────────────────────────────
+function App() {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [business, setBusiness] = useState({ name: 'Studio Aura IA', emoji: '✨', slogan: 'Ensaios fotográficos com IA', segment: 'photography', deliveryTime: '3 a 5 dias úteis', hours: 'Seg-Sex, 9h às 18h', city: 'São Paulo - SP' });
+  const [services, setServices] = useState(DEFAULT_SERVICES);
+  const [refs, setRefs] = useState([
+    { id: 'r1', name: 'Formal Clássico', description: 'Fundo escuro, postura formal', url: '', serviceId: 'all' },
+    { id: 'r2', name: 'Moderno Executivo', description: 'Fundo claro, expressão confiante', url: '', serviceId: 'all' },
+    { id: 'r3', name: 'Casual Profissional', description: 'Smart casual, descontraído', url: '', serviceId: 'all' },
+  ]);
+  const [plans, setPlans] = useState(DEFAULT_PLANS);
+  const [extraPersonPrice, setExtraPersonPrice] = useState(5);
+  const [messages, setMessages] = useState({
+    welcome: 'Seja bem-vindo(a)! Somos especializados em ensaios fotográficos com IA de alta qualidade.',
+    askType: 'Qual tipo de ensaio você deseja?',
+    askProfession: 'Para personalizar seu ensaio, qual é a sua profissão ou área de atuação?',
+    askPeople: 'Quantas pessoas vão participar do ensaio? (A partir da 2ª, cada uma adiciona R$5)',
+    askReference: 'Escolha a referência de estilo que mais combina com você:',
+    askPlan: 'Quantas fotos finalizadas você deseja receber?',
+    confirmationMsg: 'Pagamento confirmado! Você está na nossa fila de produção. Obrigado!',
+    photoInstructions: 'Envie de 5 a 10 fotos com boa iluminação, rosto bem visível e sem filtros pesados.',
+  });
+  const [payment, setPayment] = useState({ gateway: 'asaas', apiKey: '', expirationHours: 24, mode: 'sandbox', phoneNumberId: '', whatsappToken: '', verifyToken: 'meutoken123' });
+
+  const config = { business, services, refs, plans, extraPersonPrice, messages, payment };
+  const progress = ((currentStep + 1) / STEPS.length) * 100;
+
+  const StepComponents = [
+    <StepBusiness data={business} onChange={setBusiness} />,
+    <StepServices services={services} onChange={setServices} />,
+    <StepReferences refs={refs} onChange={setRefs} />,
+    <StepPricing plans={plans} extraPersonPrice={extraPersonPrice} onChange={setPlans} onExtraChange={setExtraPersonPrice} />,
+    <StepMessages msgs={messages} onChange={setMessages} />,
+    <StepPayment payment={payment} onChange={setPayment} />,
+    <StepExport config={config} />,
+  ];
+
+  return (
+    <div className="app">
+      <div className="header">
+        <div className="header-logo">🤖</div>
+        <div>
+          <div className="header-title">WhatsApp Bot Builder</div>
+          <div className="header-sub">Configure seu atendimento automático em minutos</div>
+        </div>
+        <div className="header-badge">by Aura IA</div>
+      </div>
+
+      <div className="main">
+        {/* Sidebar */}
+        <div className="sidebar">
+          <div style={{fontSize:11, fontWeight:700, color:'#475569', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:12}}>Etapas</div>
+          {STEPS.map((step, i) => {
+            const status = i < currentStep ? 'done' : i === currentStep ? 'active' : 'pending';
+            return (
+              <div className={`step-item ${status}`} key={step.id} onClick={() => setCurrentStep(i)}>
+                <div className={`step-num ${status}`}>
+                  {status === 'done' ? '✓' : i + 1}
+                </div>
+                <div>
+                  <div className={`step-label ${status}`}>{step.icon} {step.label}</div>
+                </div>
+              </div>
+            );
+          })}
+
+          <div style={{marginTop:24, padding:'16px 12px', background:'#0f0f1a', borderRadius:10, border:'1px solid #1e293b'}}>
+            <div style={{fontSize:11, fontWeight:700, color:'#64748b', marginBottom:8}}>RESUMO</div>
+            <div style={{fontSize:12, color:'#94a3b8', lineHeight:1.8}}>
+              <div>🏢 <strong>{business.name || '—'}</strong></div>
+              <div>🛎️ {services.length} serviços</div>
+              <div>🖼️ {refs.length} referências</div>
+              <div>📦 {plans.length} planos</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main content */}
+        <div className="content">
+          <div className="progress-bar">
+            <div className="progress-fill" style={{width: `${progress}%`}} />
+          </div>
+
+          {StepComponents[currentStep]}
+
+          <div className="nav-footer">
+            <button className="btn btn-secondary" onClick={() => setCurrentStep(Math.max(0, currentStep - 1))} disabled={currentStep === 0}>
+              ← Anterior
+            </button>
+            <div style={{fontSize:12, color:'#64748b'}}>{currentStep + 1} de {STEPS.length}</div>
+            {currentStep < STEPS.length - 1 ? (
+              <button className="btn btn-primary" onClick={() => setCurrentStep(Math.min(STEPS.length - 1, currentStep + 1))}>
+                Próximo →
+              </button>
+            ) : (
+              <div style={{fontSize:12, color:'#25d366'}}>✅ Concluído!</div>
+            )}
+          </div>
+        </div>
+
+        {/* Preview */}
+        <Preview config={config} />
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

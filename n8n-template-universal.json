@@ -1,0 +1,295 @@
+{
+  "_meta": {
+    "description": "Template Universal de Atendimento WhatsApp — Aura IA Bot Builder",
+    "version": "1.0",
+    "instructions": "Importe este arquivo no n8n e substitua o conteúdo do node 'CONFIG' pelo JSON gerado no Bot Builder"
+  },
+  "name": "WhatsApp Bot — Universal (Aura IA)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "📨 Webhook WhatsApp",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [240, 300],
+      "notes": "Recebe todas as mensagens do WhatsApp. Configure a URL aqui na Meta (Facebook for Developers)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// ══════════════════════════════════════════════════\n// NODE: CONFIG — Cole aqui o JSON do Bot Builder\n// ══════════════════════════════════════════════════\n// Substitua APENAS o conteúdo da const CONFIG abaixo\n// com o JSON exportado pelo WhatsApp Bot Builder\n\nconst CONFIG = {\n  \"business\": {\n    \"name\": \"Studio Aura IA\",\n    \"emoji\": \"✨\",\n    \"slogan\": \"Ensaios fotográficos com IA de alta qualidade\",\n    \"deliveryTime\": \"3 a 5 dias úteis\"\n  },\n  \"services\": [\n    { \"id\": \"s1\", \"name\": \"Profissional\", \"emoji\": \"💼\", \"description\": \"LinkedIn, currículo, site\", \"type\": \"professional\" },\n    { \"id\": \"s2\", \"name\": \"Aniversário\", \"emoji\": \"🎂\", \"description\": \"Ensaio comemorativo\", \"type\": \"individual\" },\n    { \"id\": \"s3\", \"name\": \"Formatura\", \"emoji\": \"🎓\", \"description\": \"Celebre sua conquista\", \"type\": \"individual\" },\n    { \"id\": \"s4\", \"name\": \"Casal\", \"emoji\": \"💑\", \"description\": \"Ensaio romântico\", \"type\": \"group\" },\n    { \"id\": \"s5\", \"name\": \"Família\", \"emoji\": \"👨‍👩‍👧\", \"description\": \"Para toda a família\", \"type\": \"group\" }\n  ],\n  \"references\": [\n    { \"id\": \"r1\", \"name\": \"Formal Clássico\", \"description\": \"Fundo escuro, postura formal\", \"url\": \"https://SUA_URL/ref1.jpg\", \"serviceId\": \"all\" },\n    { \"id\": \"r2\", \"name\": \"Moderno Executivo\", \"description\": \"Fundo claro, confiante\", \"url\": \"https://SUA_URL/ref2.jpg\", \"serviceId\": \"all\" },\n    { \"id\": \"r3\", \"name\": \"Casual Profissional\", \"description\": \"Smart casual\", \"url\": \"https://SUA_URL/ref3.jpg\", \"serviceId\": \"all\" }\n  ],\n  \"plans\": [\n    { \"id\": \"p1\", \"photos\": 1, \"price\": 37, \"label\": \"1 foto\" },\n    { \"id\": \"p3\", \"photos\": 3, \"price\": 67, \"label\": \"3 fotos\" },\n    { \"id\": \"p5\", \"photos\": 5, \"price\": 97, \"label\": \"5 fotos\" },\n    { \"id\": \"p10\", \"photos\": 10, \"price\": 167, \"label\": \"10 fotos\" }\n  ],\n  \"extraPersonPrice\": 5,\n  \"messages\": {\n    \"welcome\": \"Seja bem-vindo(a)! Somos especializados em ensaios fotográficos com IA.\",\n    \"askType\": \"Qual tipo de ensaio você deseja?\",\n    \"askProfession\": \"Qual é a sua profissão ou área de atuação?\",\n    \"askPeople\": \"Quantas pessoas vão participar?\",\n    \"askReference\": \"Escolha a referência de estilo que mais combina com você:\",\n    \"askPlan\": \"Quantas fotos finalizadas você deseja?\",\n    \"confirmationMsg\": \"Pagamento confirmado! Você está na nossa fila de produção!\",\n    \"photoInstructions\": \"Envie de 5 a 10 fotos com boa iluminação e sem filtros pesados.\"\n  },\n  \"payment\": {\n    \"gateway\": \"asaas\",\n    \"apiKey\": \"INSIRA_SUA_API_KEY_ASAAS\",\n    \"expirationHours\": 24,\n    \"phoneNumberId\": \"INSIRA_SEU_PHONE_NUMBER_ID\",\n    \"whatsappToken\": \"INSIRA_SEU_WHATSAPP_TOKEN\",\n    \"verifyToken\": \"meutoken123\"\n  }\n};\n\n// ══ Não mexa abaixo desta linha ══\nreturn { config: CONFIG };"
+      },
+      "id": "node-config",
+      "name": "⚙️ CONFIG (edite aqui)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "notes": "EDITE ESTE NODE: Cole aqui o JSON gerado pelo WhatsApp Bot Builder"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verifica e processa a mensagem recebida\nconst body = $input.first().json.body;\nconst config = $('⚙️ CONFIG (edite aqui)').first().json.config;\n\n// Responder à verificação do webhook da Meta\nconst query = $input.first().json.query;\nif (query && query['hub.mode'] === 'subscribe') {\n  if (query['hub.verify_token'] === config.payment.verifyToken) {\n    return { isVerification: true, challenge: query['hub.challenge'] };\n  }\n  return { isVerification: false, error: 'Token inválido' };\n}\n\n// Extrai mensagem\nconst entry = body?.entry?.[0];\nconst change = entry?.changes?.[0]?.value;\nconst message = change?.messages?.[0];\nconst contact = change?.contacts?.[0];\n\nif (!message) return { isMessage: false };\n\n// Extrai tipo e conteúdo\nconst messageType = message.type;\nlet messageText = '';\nlet buttonId = '';\nlet listId = '';\n\nif (messageType === 'text') {\n  messageText = message.text.body.trim();\n} else if (messageType === 'interactive') {\n  if (message.interactive.type === 'button_reply') {\n    buttonId = message.interactive.button_reply.id;\n    messageText = message.interactive.button_reply.title;\n  } else if (message.interactive.type === 'list_reply') {\n    listId = message.interactive.list_reply.id;\n    messageText = message.interactive.list_reply.title;\n  }\n}\n\nreturn {\n  isMessage: true,\n  isVerification: false,\n  telefone: message.from,\n  nome: contact?.profile?.name || 'Cliente',\n  messageType,\n  messageText,\n  buttonId,\n  listId,\n  phoneNumberId: change?.metadata?.phone_number_id || config.payment.phoneNumberId,\n  config\n};"
+      },
+      "id": "node-extract",
+      "name": "🔍 Extrair mensagem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true },
+          "conditions": [
+            {
+              "id": "is-message",
+              "leftValue": "={{ $json.isMessage }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true" }
+            }
+          ]
+        }
+      },
+      "id": "node-is-message",
+      "name": "É mensagem?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "key": "={{ $json.telefone }}",
+        "storeName": "whatsapp_bot_state"
+      },
+      "id": "node-read-state",
+      "name": "📚 Ler estado do cliente",
+      "type": "n8n-nodes-base.n8nTrainingCustomerDatastore",
+      "typeVersion": 1,
+      "position": [1120, 200],
+      "notes": "Busca o estado atual do cliente pelo telefone"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combina dados da mensagem com estado do cliente\nconst msgData = $('🔍 Extrair mensagem').first().json;\nconst storeData = $input.first().json;\n\nconst etapaAtual = storeData?.etapa || 'NOVO';\nconst dadosCliente = storeData || {};\n\nreturn {\n  ...msgData,\n  etapa: etapaAtual,\n  dadosCliente\n};"
+      },
+      "id": "node-merge-state",
+      "name": "🔗 Combinar estado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "rules": [
+            { "outputIndex": 0, "conditions": { "conditions": [{ "leftValue": "={{ $json.etapa }}", "rightValue": "NOVO", "operator": { "type": "string", "operation": "equals" } }] } },
+            { "outputIndex": 1, "conditions": { "conditions": [{ "leftValue": "={{ $json.etapa }}", "rightValue": "AGUARDANDO_TIPO", "operator": { "type": "string", "operation": "equals" } }] } },
+            { "outputIndex": 2, "conditions": { "conditions": [{ "leftValue": "={{ $json.etapa }}", "rightValue": "AGUARDANDO_PROFISSAO", "operator": { "type": "string", "operation": "equals" } }] } },
+            { "outputIndex": 3, "conditions": { "conditions": [{ "leftValue": "={{ $json.etapa }}", "rightValue": "AGUARDANDO_NUM_PESSOAS", "operator": { "type": "string", "operation": "equals" } }] } },
+            { "outputIndex": 4, "conditions": { "conditions": [{ "leftValue": "={{ $json.etapa }}", "rightValue": "AGUARDANDO_REFERENCIA", "operator": { "type": "string", "operation": "equals" } }] } },
+            { "outputIndex": 5, "conditions": { "conditions": [{ "leftValue": "={{ $json.etapa }}", "rightValue": "AGUARDANDO_PLANO", "operator": { "type": "string", "operation": "equals" } }] } },
+            { "outputIndex": 6, "conditions": { "conditions": [{ "leftValue": "={{ $json.etapa }}", "rightValue": "AGUARDANDO_CONFIRMACAO", "operator": { "type": "string", "operation": "equals" } }] } }
+          ]
+        }
+      },
+      "id": "node-switch-etapa",
+      "name": "🔀 SWITCH por etapa",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [1560, 200],
+      "notes": "Redireciona o fluxo baseado na etapa atual do cliente"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ETAPA: NOVO — Enviar boas-vindas\nconst { telefone, nome, phoneNumberId, config } = $input.first().json;\n\nconst sections = [{\n  title: 'Tipos de ensaio',\n  rows: config.services.map(svc => ({\n    id: svc.id,\n    title: `${svc.emoji} ${svc.name}`,\n    description: svc.description || ''\n  }))\n}];\n\nconst welcomeText = `${config.business.emoji} *${config.business.name}*\\n\\n${config.messages.welcome}\\n\\n${config.messages.askType}`;\n\nreturn {\n  telefone,\n  nome,\n  phoneNumberId,\n  config,\n  novoEstado: {\n    etapa: 'AGUARDANDO_TIPO',\n    nome,\n    telefone,\n    num_pessoas: 1,\n    pessoas_extras: 0\n  },\n  payload: {\n    messaging_product: 'whatsapp',\n    to: telefone,\n    type: 'interactive',\n    interactive: {\n      type: 'list',\n      header: { type: 'text', text: `${config.business.emoji} ${config.business.name}` },\n      body: { text: welcomeText },\n      footer: { text: config.business.slogan || '' },\n      action: { button: 'Ver opções', sections }\n    }\n  }\n};"
+      },
+      "id": "node-welcome",
+      "name": "👋 Boas-vindas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 60]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ETAPA: AGUARDANDO_TIPO — Processar escolha do tipo\nconst { telefone, nome, phoneNumberId, listId, buttonId, dadosCliente, config } = $input.first().json;\nconst escolhaId = listId || buttonId;\nconst svcEscolhido = config.services.find(s => s.id === escolhaId);\n\nif (!svcEscolhido) {\n  // Escolha inválida — repetir o menu\n  return {\n    telefone, phoneNumberId, config,\n    novoEstado: { ...dadosCliente },\n    payload: {\n      messaging_product: 'whatsapp',\n      to: telefone,\n      type: 'text',\n      text: { body: 'Por favor, escolha uma das opções do menu. 👆' }\n    }\n  };\n}\n\n// Rota baseada no tipo do serviço\nif (svcEscolhido.type === 'professional') {\n  // Precisa perguntar profissão\n  return {\n    telefone, phoneNumberId, config,\n    proximaEtapa: 'AGUARDANDO_PROFISSAO',\n    novoEstado: { ...dadosCliente, etapa: 'AGUARDANDO_PROFISSAO', tipo_ensaio: escolhaId, tipo_nome: svcEscolhido.name },\n    payload: {\n      messaging_product: 'whatsapp',\n      to: telefone,\n      type: 'text',\n      text: { body: config.messages.askProfession || 'Qual é a sua profissão ou área de atuação?' }\n    }\n  };\n}\n\nif (svcEscolhido.type === 'group') {\n  // Precisa perguntar número de pessoas\n  return {\n    telefone, phoneNumberId, config,\n    proximaEtapa: 'AGUARDANDO_NUM_PESSOAS',\n    novoEstado: { ...dadosCliente, etapa: 'AGUARDANDO_NUM_PESSOAS', tipo_ensaio: escolhaId, tipo_nome: svcEscolhido.name },\n    payload: {\n      messaging_product: 'whatsapp',\n      to: telefone,\n      type: 'interactive',\n      interactive: {\n        type: 'button',\n        body: { text: config.messages.askPeople || 'Quantas pessoas vão participar?' },\n        action: {\n          buttons: [\n            { type: 'reply', reply: { id: 'pessoas_2', title: '2 pessoas' } },\n            { type: 'reply', reply: { id: 'pessoas_3', title: '3 pessoas' } },\n            { type: 'reply', reply: { id: 'pessoas_4', title: '4 ou mais' } }\n          ]\n        }\n      }\n    }\n  };\n}\n\n// Individual — vai direto para referências\nconst refs = config.references.filter(r => r.serviceId === 'all' || r.serviceId === escolhaId);\nconst refRows = refs.map(r => ({ id: r.id, title: r.name, description: r.description }));\n\nreturn {\n  telefone, phoneNumberId, config,\n  proximaEtapa: 'AGUARDANDO_REFERENCIA',\n  novoEstado: { ...dadosCliente, etapa: 'AGUARDANDO_REFERENCIA', tipo_ensaio: escolhaId, tipo_nome: svcEscolhido.name, num_pessoas: 1, pessoas_extras: 0 },\n  refs,\n  payload: {\n    messaging_product: 'whatsapp',\n    to: telefone,\n    type: 'interactive',\n    interactive: {\n      type: 'list',\n      header: { type: 'text', text: '📸 Referências de estilo' },\n      body: { text: config.messages.askReference || 'Escolha uma referência:' },\n      action: { button: 'Ver referências', sections: [{ title: 'Estilos disponíveis', rows: refRows }] }\n    }\n  }\n};"
+      },
+      "id": "node-process-type",
+      "name": "🎯 Processar tipo escolhido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ETAPA: AGUARDANDO_PROFISSAO — Classificar e mostrar referências\nconst { telefone, phoneNumberId, messageText, dadosCliente, config } = $input.first().json;\n\nconst profissao = messageText.toLowerCase();\n\n// Mapeamento de palavras-chave → categorias\nconst mapa = {\n  juridico: ['advogad','jurídic','direito','promotor','juiz','defensor','procurador'],\n  saude: ['médic','medic','enfermeir','fisioter','nutri','odontolog','dentist','farmac','psicolog','veterinár'],\n  estetica: ['esteticist','cabeleleir','maquiad','manicure','barbeiro','beauty','beleza'],\n  educacao: ['professor','educat','pedagog','coach','mentor','palestrante','instrutor'],\n  tech: ['desenvolvedor','programad','tecnologia','analista','engenheiro de soft','ti ','designer'],\n  corporativo: ['executiv','gerente','diretor','ceo','empresári','gestor','coordenador','administr']\n};\n\nlet categoria = 'corporativo';\nfor (const [cat, palavras] of Object.entries(mapa)) {\n  if (palavras.some(p => profissao.includes(p))) { categoria = cat; break; }\n}\n\nconst refs = config.references.filter(r => r.serviceId === 'all' || r.serviceId === dadosCliente.tipo_ensaio);\n\nconst novoEstado = {\n  ...dadosCliente,\n  etapa: 'AGUARDANDO_REFERENCIA',\n  profissao: messageText,\n  categoria_profissional: categoria,\n  num_pessoas: 1,\n  pessoas_extras: 0\n};\n\nreturn {\n  telefone, phoneNumberId, config,\n  novoEstado,\n  payload: {\n    messaging_product: 'whatsapp',\n    to: telefone,\n    type: 'interactive',\n    interactive: {\n      type: 'list',\n      header: { type: 'text', text: '📸 Referências para você' },\n      body: { text: `Baseado na sua área, escolha um estilo:\\n\\n${config.messages.askReference || ''}` },\n      action: { button: 'Ver referências', sections: [{ title: 'Estilos disponíveis', rows: refs.map(r => ({ id: r.id, title: r.name, description: r.description })) }] }\n    }\n  }\n};"
+      },
+      "id": "node-process-profession",
+      "name": "🏢 Processar profissão",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ETAPA: AGUARDANDO_NUM_PESSOAS\nconst { telefone, phoneNumberId, buttonId, messageText, dadosCliente, config } = $input.first().json;\n\nlet numPessoas = 2;\nif (buttonId === 'pessoas_2') numPessoas = 2;\nelse if (buttonId === 'pessoas_3') numPessoas = 3;\nelse if (buttonId === 'pessoas_4') numPessoas = 4;\nelse if (messageText && !isNaN(parseInt(messageText))) numPessoas = parseInt(messageText);\n\nconst pessoasExtras = Math.max(0, numPessoas - 1);\nconst valorExtras = pessoasExtras * (config.extraPersonPrice || 5);\n\nconst refs = config.references.filter(r => r.serviceId === 'all' || r.serviceId === dadosCliente.tipo_ensaio);\n\nconst novoEstado = {\n  ...dadosCliente,\n  etapa: 'AGUARDANDO_REFERENCIA',\n  num_pessoas: numPessoas,\n  pessoas_extras: pessoasExtras,\n  valor_extras: valorExtras\n};\n\nreturn {\n  telefone, phoneNumberId, config, novoEstado,\n  payload: {\n    messaging_product: 'whatsapp',\n    to: telefone,\n    type: 'interactive',\n    interactive: {\n      type: 'list',\n      header: { type: 'text', text: '📸 Referências de estilo' },\n      body: { text: `${numPessoas} pessoa(s) — ${pessoasExtras > 0 ? `+R$${valorExtras} de extras.` : ''} Escolha um estilo:` },\n      action: { button: 'Ver referências', sections: [{ title: 'Estilos disponíveis', rows: refs.map(r => ({ id: r.id, title: r.name, description: r.description })) }] }\n    }\n  }\n};"
+      },
+      "id": "node-process-people",
+      "name": "👥 Processar nº de pessoas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 480]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ETAPA: AGUARDANDO_REFERENCIA — Mostrar planos\nconst { telefone, phoneNumberId, listId, buttonId, dadosCliente, config } = $input.first().json;\nconst refEscolhidaId = listId || buttonId;\nconst refEscolhida = config.references.find(r => r.id === refEscolhidaId);\n\nif (!refEscolhida) {\n  return { telefone, phoneNumberId, config, novoEstado: dadosCliente,\n    payload: { messaging_product:'whatsapp', to:telefone, type:'text', text:{ body:'Por favor, escolha uma das referências mostradas. 👆' } } };\n}\n\nconst valorExtras = (dadosCliente.pessoas_extras || 0) * (config.extraPersonPrice || 5);\nconst rows = config.plans.map(p => {\n  const total = p.price + valorExtras;\n  return { id: p.id, title: `${p.label} — R$${total}`, description: `Base R$${p.price}${valorExtras > 0 ? ` +R$${valorExtras} extras` : ''}` };\n});\n\nconst novoEstado = { ...dadosCliente, etapa: 'AGUARDANDO_PLANO', referencia_id: refEscolhidaId, referencia_titulo: refEscolhida.name };\n\nreturn {\n  telefone, phoneNumberId, config, novoEstado,\n  payload: {\n    messaging_product:'whatsapp', to:telefone, type:'interactive',\n    interactive: {\n      type:'list',\n      header: { type:'text', text:'📦 Escolha seu plano' },\n      body: { text: config.messages.askPlan || 'Quantas fotos você quer?' },\n      footer: { text:'Todas editadas com IA' },\n      action: { button:'Ver planos', sections:[{ title:'Planos disponíveis', rows }] }\n    }\n  }\n};"
+      },
+      "id": "node-process-reference",
+      "name": "🖼️ Processar referência",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 620]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ETAPA: AGUARDANDO_PLANO — Mostrar resumo\nconst { telefone, phoneNumberId, listId, dadosCliente, config } = $input.first().json;\nconst planoId = listId;\nconst plano = config.plans.find(p => p.id === planoId);\n\nif (!plano) {\n  return { telefone, phoneNumberId, config, novoEstado: dadosCliente,\n    payload: { messaging_product:'whatsapp', to:telefone, type:'text', text:{ body:'Escolha um dos planos disponíveis. 👆' } } };\n}\n\nconst valorExtras = (dadosCliente.pessoas_extras || 0) * (config.extraPersonPrice || 5);\nconst valorTotal = plano.price + valorExtras;\n\nconst linhaProfissao = dadosCliente.profissao ? `\\n👔 *Profissão:* ${dadosCliente.profissao}` : '';\nconst linhaPessoas = dadosCliente.num_pessoas > 1 ? `\\n👥 *Pessoas:* ${dadosCliente.num_pessoas} (${dadosCliente.pessoas_extras} extra × R$${config.extraPersonPrice} = R$${valorExtras})` : '';\n\nconst resumo = `✅ *Resumo do pedido:*\\n\\n🎨 *Serviço:* ${dadosCliente.tipo_nome || dadosCliente.tipo_ensaio}${linhaProfissao}${linhaPessoas}\\n🖼️ *Referência:* ${dadosCliente.referencia_titulo}\\n📦 *Plano:* ${plano.label}\\n💰 *Valor total: R$${valorTotal},00*\\n\\nTudo certo? Confirme para gerar a cobrança!`;\n\nconst novoEstado = {\n  ...dadosCliente,\n  etapa: 'AGUARDANDO_CONFIRMACAO',\n  plano_id: planoId, plano_label: plano.label,\n  valor_plano: plano.price, valor_extras: valorExtras, valor_total: valorTotal\n};\n\nreturn {\n  telefone, phoneNumberId, config, novoEstado,\n  payload: {\n    messaging_product:'whatsapp', to:telefone, type:'interactive',\n    interactive: {\n      type:'button',\n      body: { text: resumo },\n      action: { buttons: [\n        { type:'reply', reply:{ id:'confirmar_sim', title:'✅ Confirmar pedido' } },\n        { type:'reply', reply:{ id:'confirmar_nao', title:'🔄 Mudar algo' } }\n      ]}\n    }\n  }\n};"
+      },
+      "id": "node-process-plan",
+      "name": "📦 Processar plano + Resumo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 760]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ETAPA: AGUARDANDO_CONFIRMACAO — Gerar Pix\nconst { telefone, phoneNumberId, buttonId, dadosCliente, config } = $input.first().json;\n\nif (buttonId === 'confirmar_nao') {\n  // Recomeçar do início\n  return {\n    telefone, phoneNumberId, config,\n    novoEstado: { etapa: 'NOVO', telefone, nome: dadosCliente.nome },\n    payload: { messaging_product:'whatsapp', to:telefone, type:'text', text:{ body:'Sem problema! Vamos recomeçar. Me diga o que você prefere 😊' } }\n  };\n}\n\n// Confirmar — preparar dados para gerar o Pix\nreturn {\n  telefone, phoneNumberId, config,\n  novoEstado: { ...dadosCliente, etapa: 'AGUARDANDO_PAGAMENTO' },\n  // Dados para a chamada da API de pagamento\n  pixData: {\n    nome: dadosCliente.nome,\n    telefone,\n    valor: dadosCliente.valor_total,\n    descricao: `${dadosCliente.tipo_nome} - ${dadosCliente.plano_label}`,\n    referencia_externa: telefone,\n    vencimento_horas: config.payment.expirationHours || 24\n  },\n  // Mensagem de espera\n  payload: {\n    messaging_product:'whatsapp', to:telefone, type:'text',\n    text:{ body:'⏳ Gerando sua cobrança Pix... Um momento!' }\n  }\n};"
+      },
+      "id": "node-process-confirm",
+      "name": "✅ Processar confirmação",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 900]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.asaas.com/v3/payments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "access_token", "value": "={{ $('⚙️ CONFIG (edite aqui)').first().json.config.payment.apiKey }}" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={\n  \"billingType\": \"PIX\",\n  \"value\": {{ $json.pixData.valor }},\n  \"dueDate\": \"{{ new Date(Date.now() + ($json.pixData.vencimento_horas * 3600000)).toISOString().split('T')[0] }}\",\n  \"description\": \"{{ $json.pixData.descricao }}\",\n  \"externalReference\": \"{{ $json.pixData.telefone }}\"\n}"
+      },
+      "id": "node-create-pix",
+      "name": "💸 Criar cobrança Pix (Asaas)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2000, 900],
+      "notes": "Cria a cobrança via API do Asaas. Configure suas credenciais no node CONFIG."
+    },
+    {
+      "parameters": {
+        "url": "=https://api.asaas.com/v3/payments/{{ $json.id }}/pixQrCode",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "access_token", "value": "={{ $('⚙️ CONFIG (edite aqui)').first().json.config.payment.apiKey }}" }
+          ]
+        }
+      },
+      "id": "node-get-qr",
+      "name": "🔑 Buscar QR Code Pix",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2220, 900]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Monta e envia mensagem com código Pix\nconst qr = $input.first().json;\nconst confirmData = $('✅ Processar confirmação').first().json;\nconst config = $('⚙️ CONFIG (edite aqui)').first().json.config;\nconst { telefone, phoneNumberId } = confirmData;\nconst valorTotal = confirmData.novoEstado.valor_total;\n\nreturn {\n  telefone, phoneNumberId,\n  pagamento_id: qr.id || confirmData.pagamento_id,\n  payload: {\n    messaging_product:'whatsapp', to:telefone, type:'text',\n    text:{ body: `🎉 *Pedido confirmado!*\\n\\nAgora é só pagar para entrar na fila de produção.\\n\\n💰 *Valor:* R$${valorTotal},00\\n⏰ *Vence em:* ${config.payment.expirationHours || 24} horas\\n\\n*📋 Pix Copia e Cola:*\\n\\`${qr.payload || 'CÓDIGO_PIX_AQUI'}\\`\\n\\n_(Copie o código acima e cole no seu banco)_\\n\\nApós o pagamento, você recebe confirmação automática aqui! ✅` }\n  }\n};"
+      },
+      "id": "node-send-pix",
+      "name": "📱 Enviar Pix para cliente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2440, 900]
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v19.0/{{ $json.phoneNumberId }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $('⚙️ CONFIG (edite aqui)').first().json.config.payment.whatsappToken }}" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}"
+      },
+      "id": "node-send-wa",
+      "name": "📤 Enviar WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2660, 400],
+      "notes": "Node reutilizável — conecte a saída de qualquer node que produza um payload WhatsApp"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "={{ $json.telefone }}",
+        "data": "={{ JSON.stringify($json.novoEstado) }}",
+        "storeName": "whatsapp_bot_state"
+      },
+      "id": "node-save-state",
+      "name": "💾 Salvar estado",
+      "type": "n8n-nodes-base.n8nTrainingCustomerDatastore",
+      "typeVersion": 1,
+      "position": [2880, 400],
+      "notes": "Salva o estado atualizado do cliente"
+    }
+  ],
+  "connections": {
+    "📨 Webhook WhatsApp": { "main": [[{ "node": "⚙️ CONFIG (edite aqui)", "type": "main", "index": 0 }]] },
+    "⚙️ CONFIG (edite aqui)": { "main": [[{ "node": "🔍 Extrair mensagem", "type": "main", "index": 0 }]] },
+    "🔍 Extrair mensagem": { "main": [[{ "node": "É mensagem?", "type": "main", "index": 0 }]] },
+    "É mensagem?": {
+      "main": [
+        [{ "node": "📚 Ler estado do cliente", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "📚 Ler estado do cliente": { "main": [[{ "node": "🔗 Combinar estado", "type": "main", "index": 0 }]] },
+    "🔗 Combinar estado": { "main": [[{ "node": "🔀 SWITCH por etapa", "type": "main", "index": 0 }]] },
+    "🔀 SWITCH por etapa": {
+      "main": [
+        [{ "node": "👋 Boas-vindas", "type": "main", "index": 0 }],
+        [{ "node": "🎯 Processar tipo escolhido", "type": "main", "index": 0 }],
+        [{ "node": "🏢 Processar profissão", "type": "main", "index": 0 }],
+        [{ "node": "👥 Processar nº de pessoas", "type": "main", "index": 0 }],
+        [{ "node": "🖼️ Processar referência", "type": "main", "index": 0 }],
+        [{ "node": "📦 Processar plano + Resumo", "type": "main", "index": 0 }],
+        [{ "node": "✅ Processar confirmação", "type": "main", "index": 0 }]
+      ]
+    },
+    "✅ Processar confirmação": { "main": [[{ "node": "💸 Criar cobrança Pix (Asaas)", "type": "main", "index": 0 }]] },
+    "💸 Criar cobrança Pix (Asaas)": { "main": [[{ "node": "🔑 Buscar QR Code Pix", "type": "main", "index": 0 }]] },
+    "🔑 Buscar QR Code Pix": { "main": [[{ "node": "📱 Enviar Pix para cliente", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "staticData": null,
+  "tags": [{ "name": "WhatsApp Bot" }, { "name": "Aura IA" }]
+}
